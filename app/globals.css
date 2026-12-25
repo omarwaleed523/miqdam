@@ -65,7 +65,7 @@ button:disabled{cursor:not-allowed}.btn:disabled{background:#3b3b39;border-color
 
 .close{background:var(--bg)}.lens{height:110svh;--h:96cqh;--floor:2cqh}.note{background:#000;box-shadow:0 3px 0 #000;padding:1.4rem 1rem calc(1.6rem + var(--safe));min-height:30svh}.note h2{color:var(--gold);font-size:min(15vw,6rem)}:lang(ar) .note h2{font-size:min(11vw,5rem)}
 
-.ladder{padding:16svh 0 5rem}.ladder>:not(ol){margin-inline:1rem}.ladder ol{list-style:none;margin:2.4rem 0 2rem;padding:0}
+.ladder{overflow-x:clip;padding:16svh 0 5rem}.ladder>:not(ol){margin-inline:1rem}.ladder ol{list-style:none;margin:2.4rem 0 2rem;padding:0}
 .ladder li a{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.55rem 1rem;border-top:1px solid var(--line);color:color-mix(in srgb,#fff calc((var(--w) - 100)/6*1%),#8d8d8a)}
 .ladder li .name{font-size:min(20vw,10rem)}:lang(ar) .ladder li .name{font-size:min(14.5vw,8rem);line-height:1.35}.ladder li b{font:800 1.6rem/1 var(--display);font-stretch:62%}
 .ladder li:nth-child(n+8) a{color:var(--gold)}.ladder li:last-child a{background:var(--metal);color:#000;border:0}
