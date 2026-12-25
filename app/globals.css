@@ -123,7 +123,7 @@ dl{margin:2.4rem 0}dd{margin:0}.hours dt{color:var(--muted)}.hours dd{font:300 m
 .qty{display:flex;gap:.8rem;align-items:center;font-variant-numeric:tabular-nums}.qty button{width:46px;height:46px;border:2px solid #6d6d6a;background:none;color:inherit;font-size:1.2rem;cursor:pointer}
 .error{color:#ffb4a6;font-weight:600}
 footer{position:relative;overflow:hidden;padding:3rem 1rem calc(1rem + var(--safe));border-top:1px solid var(--line)}footer .row{gap:.2rem 1.5rem}footer .row a{display:flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
-.sign{margin:1.6rem -1rem 0;font-size:38vw;line-height:.78;text-align:center}[dir=rtl] .sign{font-size:35vw;line-height:1.35}
+.sign{overflow-x:clip;margin:1.6rem -1rem 0;font-size:38vw;line-height:.78;text-align:center}[dir=rtl] .sign{font-size:35vw;line-height:1.35}
 
 @keyframes ignite{from{--r:0;--w:100;--wd:100}}
 @keyframes swell{from{font-weight:100;font-stretch:100%}}
