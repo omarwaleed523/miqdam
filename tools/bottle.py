@@ -1,4 +1,4 @@
-# Usage: python bottle.py spin|still|scene|macro|vials|test <out dir> [k,k,..] [samples]
+# Usage: python bottle.py spin|still|test <out dir> [k,k,..] [samples], or scene <out dir> trio,vials,macro,og. Needs tools/labels (node tools/labels.mjs).
 import bpy, sys, math, os
 mode, out = sys.argv[1], os.path.abspath(sys.argv[2])
 ks = [int(x) for x in sys.argv[3].split(',') if x.isdigit()] if len(sys.argv) > 3 else list(range(1, 11))
@@ -14,7 +14,7 @@ def lin(h, a=1.0):
 GROUND = ['#cfcfcc', '#a6a6a3', '#777775', '#2b2b2a', '#161616', '#000000', '#000000', '#000000', '#000000', '#000000']
 DISC = [.165, .20, .25, .31, .38, .46, .56, .70, .95, 3.0]
 GOLD = '#e4a820'
-LIQUID = [('#fbf6e2', .10), ('#f8edc4', .22), ('#f7e2a0', .34), ('#f4d27a', .50), ('#efbe52', .72), ('#ecae3a', .85), ('#e59c2c', 1.0), ('#dc8822', 1.15), ('#c86a18', 1.3), ('#a2440c', 1.9)]
+LIQUID = [('#fbf6e2', .10), ('#f8edc4', .22), ('#f7e2a0', .34), ('#f4d27a', .50), ('#efbe52', .72), ('#ecae3a', .85), ('#e59c2c', 1.0), ('#b4560f', 1.7), ('#9a3f0c', 2.1), ('#7a2a08', 2.6)]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -63,25 +63,25 @@ def loft(rings, close=(True, True)):
                 f.append((c, b, a) if end == 0 else (c, a, b))
     return v, f
 def mixv(a, b, t): return a + (b - a) * t
-W, D, N = 1.29, .82, 4.6
+W, D, N = 1.29, .82, 6.0                             # half width, half depth, squareness: from the photo of the 80ml bottle
 def outer_profile():
     p = []
     for s in (.2, .5, .8, .93): p.append((.0, W * s * .93, D * s * .9, N))
     for i in range(7):                                  # rounded foot
         t = i / 6 * math.pi / 2; p.append((.13 * (1 - math.cos(t)), mixv(W * .93, W, math.sin(t)), mixv(D * .9, D, math.sin(t)), N))
-    for i in range(1, 12): p.append((mixv(.13, 3.95, i / 11), W, D, N))
+    for i in range(1, 12): p.append((mixv(.13, 4.05, i / 11), W, D, N))
     for i in range(1, 25):                              # shoulder
         t = i / 24 * math.pi / 2
-        p.append((3.95 + .84 * math.sin(t), mixv(.80, W, math.cos(t)), mixv(.78, D, math.cos(t)), mixv(2.0, N, math.cos(t) ** .8)))
+        p.append((4.05 + .74 * math.sin(t), mixv(.80, W, math.cos(t)), mixv(.78, D, math.cos(t)), mixv(2.0, N, math.cos(t) ** .8)))
     for z, r in ((4.82, .80), (4.86, .815), (4.92, .82), (4.98, .815), (5.02, .79), (5.03, .76), (5.03, .64)): p.append((z, r, r, 2))
     return p
 def inner_profile(top=5.03):
-    p = []; z0 = 1.40
+    p = []; z0 = .42
     for i in range(1, 21):                              # soft square bottom
-        t = i / 20 * math.pi / 2; q = math.sin(t) ** .8; p.append((z0 + .46 * (1 - math.cos(t)), .86 * q, .47 * q, mixv(2.3, 3.8, i / 20)))
-    for i in range(1, 9): p.append((mixv(1.86, 3.45, i / 8), mixv(.86, .92, i / 8), mixv(.47, .50, i / 8), 3.8))
+        t = i / 20 * math.pi / 2; q = math.sin(t) ** .7; p.append((z0 + .30 * (1 - math.cos(t)), 1.10 * q, .62 * q, mixv(2.6, 5, i / 20)))
+    for i in range(1, 9): p.append((mixv(.72, 3.80, i / 8), 1.10, .62, 5))
     for i in range(1, 25):
-        t = i / 24; e = t * t * (3 - 2 * t); c = math.sqrt(max(0, 1 - t ** 2.6)); p.append((3.45 + 1.13 * t, mixv(.60, .92, c), mixv(.55, .50, c), mixv(2, 3.8, 1 - e)))
+        t = i / 24; e = t * t * (3 - 2 * t); c = math.sqrt(max(0, 1 - t ** 2.6)); p.append((3.80 + .78 * t, mixv(.60, 1.10, c), mixv(.55, .62, c), mixv(2, 5, 1 - e)))
     for i in range(1, 5): p.append((mixv(4.58, 5.03, i / 4), .60, .55 + .05 * i / 4, 2))
     return [q for q in p if q[0] <= top + 1e-6]
 
@@ -111,22 +111,22 @@ def wood_mat():
     L.new(n1.outputs[0], r.inputs[0]); L.new(n2.outputs[0], r2.inputs[0]); L.new(r.outputs[0], mul.inputs[6]); L.new(r2.outputs[0], mul.inputs[7])
     L.new(mul.outputs[2], p.inputs['Base Color']); L.new(n2.outputs[0], b.inputs['Height']); L.new(b.outputs[0], p.inputs['Normal']); L.new(p.outputs[0], o.inputs['Surface'])
     return m
-def foil_mat(gold):
-    m, nt, o = node_mat('foil'); N_, L = nt.nodes, nt.links
-    im = N_.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(os.path.join(HERE, 'logo.png')); im.extension = 'CLIP'
-    p = N_.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value = lin('#ffd77a' if gold else '#050505'); p.inputs['Metallic'].default_value = .5 if gold else 0; p.inputs['Roughness'].default_value = .4
-    if gold: p.inputs['Emission Color'].default_value = lin('#f2b632'); p.inputs['Emission Strength'].default_value = .75
-    t = N_.new('ShaderNodeBsdfTransparent'); mx = N_.new('ShaderNodeMixShader')
-    L.new(im.outputs['Alpha'], mx.inputs[0]); L.new(t.outputs[0], mx.inputs[1]); L.new(p.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs['Surface'])
-    return m
+def label_mat(k):
+    m, nt, o = node_mat(f'label{k}'); N_, L = nt.nodes, nt.links
+    im = N_.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(os.path.join(HERE, 'labels', f'{k}.png')); im.extension = 'EXTEND'
+    b = N_.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .25; b.inputs['Distance'].default_value = .012
+    p = N_.new('ShaderNodeBsdfPrincipled'); p.inputs['Roughness'].default_value = .42; p.inputs['Specular IOR Level'].default_value = .35
+    L.new(im.outputs['Color'], p.inputs['Base Color']); L.new(im.outputs['Color'], b.inputs['Height']); L.new(b.outputs[0], p.inputs['Normal'])
+    L.new(im.outputs['Color'], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = .22   # keeps small print readable
+    L.new(p.outputs[0], o.inputs['Surface']); return m
 def emit_mat(name, color, strength):
     m, nt, o = node_mat(name); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = color; e.inputs[1].default_value = strength; nt.links.new(e.outputs[0], o.inputs['Surface']); return m
 def solid(name, color, rough=.5, metal=0):
     m, nt, o = node_mat(name); p = nt.nodes.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value = lin(color); p.inputs['Roughness'].default_value = rough; p.inputs['Metallic'].default_value = metal
     nt.links.new(p.outputs[0], o.inputs['Surface']); return m
 
-GLASS, WOOD, PRINT, GOLD_PRINT = glass_mat('glass', 1.5, (.985, .997, .993, 1)), wood_mat(), foil_mat(False), foil_mat(True)
-def bottle(k, loc=(0, 0, 0), logo=True, turn=0):
+GLASS, WOOD = glass_mat('glass', 1.5, (.985, .997, .993, 1)), wood_mat()
+def bottle(k, loc=(0, 0, 0), turn=0):
     root = bpy.data.objects.new('bottle', None); sc.collection.objects.link(root)
     parts = [mesh('glass', *loft([ring(*q) for q in outer_profile()] + [ring(*q) for q in reversed(inner_profile())]), GLASS)]
     liq = [ring(z - .004, a + .006, b + .006, n) for z, a, b, n in inner_profile(4.6)]
@@ -135,20 +135,19 @@ def bottle(k, loc=(0, 0, 0), logo=True, turn=0):
     parts.append(mesh('cap', *loft([ring(z, r, r, 2) for z, r in cap]), WOOD))
     tube = []                                            # dip tube
     for i in range(24):
-        t = i / 23; z = mixv(4.9, 1.62, t); x = .02 + .30 * t ** 2.2
+        t = i / 23; z = mixv(4.9, .62, t); x = .02 + .34 * t ** 2.2
         tube.append([(x + .042 * math.cos(2 * math.pi * j / SEG), .042 * math.sin(2 * math.pi * j / SEG), z) for j in range(SEG)])
     parts.append(mesh('tube', *loft(tube[::-1]), glass_mat('tube', 1.42, (.93, .95, .95, 1))))
-    if logo:
-        w, h, cz, nx = .74, .4625, 3.0, 40; v, f, uv = [], [], []
-        for j in range(2):
-            for i in range(nx + 1):
-                x = -w + 2 * w * i / nx; y = -D * (1 - abs(x / W) ** N) ** (1 / N) - .006
-                v.append((x, y, cz - h + 2 * h * j)); uv.append((i / nx, j))
-        for i in range(nx): f.append((i, i + 1, nx + 2 + i, nx + 1 + i))
-        o = mesh('foil', v, f, GOLD_PRINT if k == 10 else PRINT); l = o.data.uv_layers.new()
-        for poly in o.data.polygons:
-            for li in poly.loop_indices: l.data[li].uv = uv[o.data.loops[li].vertex_index]
-        o.visible_shadow = False; parts.append(o)
+    w, cz, nx = 1.0, 2.24, 60; h = w * 1.72; v, f, uv = [], [], []        # the label follows the front of the glass
+    for j in range(2):
+        for i in range(nx + 1):
+            x = -w + 2 * w * i / nx; y = -D * (1 - abs(x / W) ** N) ** (1 / N) - .006
+            v.append((x, y, cz - h + 2 * h * j)); uv.append((i / nx, j))
+    for i in range(nx): f.append((i, i + 1, nx + 2 + i, nx + 1 + i))
+    o = mesh('label', v, f, label_mat(k)); l = o.data.uv_layers.new()
+    for poly in o.data.polygons:
+        for li in poly.loop_indices: l.data[li].uv = uv[o.data.loops[li].vertex_index]
+    parts.append(o)
     for p in parts: p.parent = root
     root.location = loc; root.rotation_euler[2] = math.radians(turn)
     root['liquid'] = parts[1].name
@@ -201,7 +200,7 @@ if mode in ('test', 'still', 'spin'):
         if mode == 'spin':
             for i in range(13):
                 b.rotation_euler[2] = math.radians(-90 + 15 * i); render(f'{out}/{k}-{i}.png', 400, 960)
-        else: render(f'{out}/{k}.png', *((400, 960) if mode == 'test' else (1200, 2880) if k == 8 else (800, 1920)))   # 8 is also shown in close-up
+        else: render(f'{out}/{k}.png', *((400, 960) if mode == 'test' else (800, 1920)))
 
 def clear():
     for o in list(sc.collection.objects): bpy.data.objects.remove(o)
@@ -231,6 +230,9 @@ if mode == 'scene':
         area((-5, -4, 4), (0, 0, 2), (1, 6), 260); area((5.5, -3, 3), (0, 0, 2), (.6, 6), 170); area((0, -3, 9), (0, 0, 2), (6, 2), 170, (1, .93, .82))
         for i, k in enumerate((1, 3, 6, 8, 10)): vial(k, ((i - 2) * 1.02, 0, 0))
         camera((0, -15, 1.95), (0, 0, 1.75), fov=.36); render(f'{out}/vials.png', 1200, 1000)
+    if 'macro' in sys.argv[3]:                            # the label from up close
+        scene_common(); gong(1.2, 9, 3.2, 5.6); lights(.8); bottle(8, turn=-24)
+        camera((-1.1, -11, 3.7), (.05, 0, 2.62), fov=.36, dof=10.3, fstop=1.6); render(f'{out}/macro.png', 1080, 1200)
     if 'og' in sys.argv[3]:                               # link preview: bottle on the right, space for lettering on the left
         scene_common(); floor('#050505', .16); gong(4.4, 9, 3.6, 5.0); lights()
         bottle(8, (3.4, 0, 0)); camera((0, -21, 3.6), (0, 0, 3.4), fov=.36); render(f'{out}/og.png', 1200, 630)

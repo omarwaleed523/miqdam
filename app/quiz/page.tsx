@@ -1,11 +1,10 @@
 "use client";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { useStore } from "@/components/store.tsx";
 import { Inked, Price, Strip, useFit } from "@/components/ui.tsx";
 import { Flask } from "@/components/spin.tsx";
 import { boldVars, score } from "@/lib/bold.ts";
-import { PRODUCTS, SIZES, type Product } from "@/lib/catalog.ts";
+import { FULL, ML, PRODUCTS, SIZES, type Product } from "@/lib/catalog.ts";
 
 type L = [en: string, ar: string];
 // Four scenes, each answered from quietest to boldest.
@@ -17,9 +16,12 @@ const SCENES: { q: L; a: L[] }[] = [
 ];
 const WHO: [string, L][] = [["women", ["Her", "ليها"]], ["men", ["Him", "ليه"]], ["", ["Anyone", "أي حد"]]];
 
+// The nearest number they can wear; on a tie the bolder one wins.
+const near = (who: string, n: number) => PRODUCTS.filter((p) => p.inStock && (!who || p.gender === who || p.gender === "unisex")).sort((a, b) => Math.abs(a.bold - n) - Math.abs(b.bold - n) || b.bold - a.bold);
+
 export default function Quiz() {
   const { lang, t, add } = useStore();
-  const [ans, setAns] = useState<number[]>([]), [who, setWho] = useState<string | null>(null), [done, setDone] = useState(false), [shared, setShared] = useState(false);
+  const [ans, setAns] = useState<number[]>([]), [who, setWho] = useState<string | null>(null), [shared, setShared] = useState(false);
   const i = lang === "ar" ? 1 : 0, scene = SCENES[ans.length], n = ans.length ? score(ans) : 1;
   const stage = useRef<HTMLDivElement>(null);
   if (who === null) return (
@@ -29,16 +31,15 @@ export default function Quiz() {
         <progress value={ans.length + 1} max={SCENES.length + 1} aria-label={t("Question", "السؤال")} />
         <h1>{scene ? scene.q[i] : t("Who will wear it?", "مين هيلبسه؟")}</h1>
         {scene ? scene.a.map((a, x) => <button key={a[0]} className="answer" style={{ fontWeight: 200 + x * 230 }} onClick={() => { setAns([...ans, x + 1]); scrollTo(0, 0); }}>{a[i]}</button>)
-          : WHO.map(([k, a]) => <button key={k} className="answer" onClick={() => { setWho(k); scrollTo(0, 0); }}>{a[i]}</button>)}
+          : WHO.map(([k, a]) => <button key={k} className="answer" onClick={() => { setWho(k); scrollTo(0, 0); try { localStorage.setItem("match", JSON.stringify([n, near(k, n)[0]?.slug])); } catch {} }}>{a[i]}</button>)}
         {ans.length > 0 && <button className="link" onClick={() => setAns(ans.slice(0, -1))}>{t("Back", "رجوع")}</button>}
       </div>
     </div>
   );
-  // The nearest number they can wear; on a tie the bolder one wins.
-  const fits = PRODUCTS.filter((p) => p.inStock && (!who || p.gender === who || p.gender === "unisex")).sort((a, b) => Math.abs(a.bold - n) - Math.abs(b.bold - n) || b.bold - a.bold);
+  const fits = near(who, n);
   const p = fits[0];
   if (!p) return <div className="top"><h1>{t("Nothing in stock right now", "مفيش عطور متاحة دلوقتي")}</h1></div>;
-  const text = t(`I'm ${n} out of 10 on the MIQDAM scale. What's your number?`, `جرأتي ${n} من 10 على مقياس مقدام. وإنت كام؟`);
+  const text = t(`I’m ${n} out of 10 on the MIQDAM scale. What’s your number?`, `جرأتي ${n} من 10 على مقياس مقدام. وإنت كام؟`);
   async function share() {
     const url = `${location.origin}/quiz`;
     try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); setShared(true); } } catch {} // closing the share sheet throws
@@ -47,13 +48,13 @@ export default function Quiz() {
     <div className="full">
       <Result p={p} n={n} stage={stage} />
       <div className="top">
-        <h1>{t(`You're a ${n}.`, `جرأتك ${n} من 10`)}</h1>
+        <h1>{t(`You’re a ${n}.`, `جرأتك ${n} من 10`)}</h1>
         <p className="story">{t("Your scent is", "عطرك")} {p.name[lang]}. {p.story[lang]}</p>
         <div className="row">
-          <button className="btn grow" onClick={() => { add({ kind: "bottle", slug: p.slug, size: "50ml", qty: 1 }); setDone(true); }}>{done ? t("Added", "تمت الإضافة") : <>{t("Add 50ml", "أضف 50 مل")} <Price v={SIZES["50ml"]} /></>}</button>
-          {done ? <Link className="btn ghost" href="/cart">{t("Cart", "السلة")}</Link> : <button className="btn ghost" onClick={share}>{shared ? t("Link copied", "اتنسخ اللينك") : t("Dare a friend", "اتحدى صاحبك")}</button>}
+          <button className="btn grow" onClick={() => add({ kind: "bottle", slug: p.slug, size: FULL, qty: 1 })}>{t(`Add ${ML}ml`, `أضف ${ML} مل`)} <Price v={SIZES[FULL]} /></button>
+          <button className="btn ghost" onClick={share}>{shared ? t("Link copied", "اتنسخ اللينك") : t("Dare a friend", "اتحدى صاحبك")}</button>
         </div>
-        <button className="link" onClick={() => { setAns([]); setWho(null); setDone(false); }}>{t("Start again", "ابدأ من جديد")}</button>
+        <button className="link" onClick={() => { setAns([]); setWho(null); }}>{t("Start again", "ابدأ من جديد")}</button>
       </div>
       <h2 className="top">{t("Also close to you", "قريبين منك كمان")}</h2>
       <div className="strips">{fits.slice(1, 3).map((x) => <Strip key={x.slug} p={x} />)}</div>

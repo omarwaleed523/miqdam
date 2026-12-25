@@ -1,31 +1,26 @@
 "use client";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { useStore } from "@/components/store.tsx";
 import { Price } from "@/components/ui.tsx";
 import { Hero } from "@/components/hero.tsx";
-import { Flask } from "@/components/spin.tsx";
 import { Faq } from "@/components/faq.tsx";
 import { boldVars } from "@/lib/bold.ts";
-import { PRODUCTS, SET, SIZES, TRIO } from "@/lib/catalog.ts";
+import { FULL, ML, PRODUCTS, SET, SIZES, TRIO } from "@/lib/catalog.ts";
 
 export default function Home() {
   const { lang, t } = useStore();
-  const lines = lang === "ar" ? ["هيفتكروا", "ريحتك", "قبل", "اسمك"] : ["They'll", "remember", "your scent", "before", "your name"];
-  const parts = [
-    [t("A wooden cap", "غطا خشب"), t("Warm in the hand, and the first thing you touch.", "دافي في إيدك، وأول حاجة تلمسها.")],
-    [t("Colour you can read", "لون بيتكلم"), t("The bolder the scent, the deeper the gold.", "كل ما العطر يبقى أجرأ، الدهبي يغمق.")],
-    [t("A block of glass", "كتلة إزاز"), t("A thick, clear base, so it stands its ground.", "قاعدة تقيلة وشفافة. ثابت في مكانه.")],
-  ];
+  const lines = lang === "ar" ? ["هيفتكروا", "ريحتك", "قبل", "اسمك"] : ["They’ll", "remember", "your scent", "before", "your name"];
   return (
     <div className="full">
       <Hero />
       <section className="vow"><h2>{lines.map((l, i) => <span key={i}>{l} </span>)}</h2></section>
 
-      <section className="close" style={boldVars(8)}>
-        <div className="pin">
-          <div className="lens"><Flask p={PRODUCTS[7]} sharp /></div>
-          {parts.map(([h, b], i) => <div className="note" key={i} style={{ "--i": i } as CSSProperties}><h2>{h}</h2><p>{b}</p></div>)}
+      <section className="offer">
+        <img src="/b/macro.webp" alt={t("Close-up of the black label with its silver star pattern", "صورة قريبة لليبل الأسود ونقشة النجمة الفضي")} width={1080} height={1200} loading="lazy" />
+        <div>
+          <h2>{t("Look closer", "قرّب أكتر")}</h2>
+          <p className="story">{t("A twelve-pointed star, laced over and under itself, the way it was cut into Cairo’s old doors.", "نجمة باتناشر ضلع، خطوطها معدية فوق وتحت بعض، زي أبواب القاهرة القديمة.")}</p>
+          <p>{t(`Every bottle is extrait de parfum, the most concentrated kind. Start with two sprays. ${ML}ml goes a long way.`, `كل زجاجة إكستريه دو بارفان، أعلى تركيز في العطور. ابدأ ببختين. الـ ${ML} مل هتعيش معاك.`)}</p>
         </div>
       </section>
 
@@ -42,8 +37,8 @@ export default function Home() {
         <img src="/b/trio.webp" alt={t("Three bottles, one a step ahead of the others", "ثلاث زجاجات، واحدة منها خطوة قدّام")} width={1080} height={1200} loading="lazy" />
         <div>
           <h2>{t("Pick three", "اختار تلاتة")}</h2>
-          <p className="deal"><strong><Price v={TRIO.price} /></strong> <s><Price v={TRIO.count * SIZES["50ml"]} /></s></p>
-          <p>{t("One for work, one for the night, one for the day you need all of it. Any three 50ml bottles, delivered free.", "واحد للشغل، واحد لليل، وواحد لليوم اللي محتاج فيه كل حاجة. أي 3 زجاجات 50 مل، والتوصيل علينا.")}</p>
+          <p className="deal"><strong><Price v={TRIO.price} /></strong> <s><Price v={TRIO.count * SIZES[FULL]} /></s></p>
+          <p>{t(`One for work, one for the night, one for the day you need all of it. Any three ${ML}ml bottles, delivered free.`, `واحد للشغل، واحد لليل، وواحد لليوم اللي محتاج فيه كل حاجة. أي 3 زجاجات ${ML} مل، والتوصيل علينا.`)}</p>
           <Link className="btn" href="/build">{t("Build my three", "كوّن التلاتة")}</Link>
         </div>
       </section>

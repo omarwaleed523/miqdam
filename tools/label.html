@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8">
+<!-- The printed label, redrawn from a photo. labels.mjs opens it as label.html?name=Wild%20Dates&like=Khamrah -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Libre+Bodoni:wght@500;600&display=block">
+<style>
+body{margin:0;width:1000px;height:1720px;position:relative;background:#1b1a1c;color:#f3f1f2;overflow:hidden;font-family:"Libre Bodoni";text-align:center;font-weight:600}
+.g{position:absolute;inset:0;clip-path:inset(24px);filter:drop-shadow(-2px -3px 0 #a6a5ab) drop-shadow(3px 4px 0 #0c0b0d)}
+.g i{position:absolute;inset:0;background:linear-gradient(160deg,#77767c,#5d5c62 45%,#75747a);mask:url(../public/girih.svg) 39px 343px}
+.f{position:absolute;inset:8px;border:15px solid #eeebec;outline:12px solid #1b1a1c;outline-offset:-27px}
+.t{position:absolute;left:0;right:0;line-height:1;white-space:nowrap;paint-order:stroke;-webkit-text-stroke:22px #1b1a1c}
+svg{position:absolute;left:0;top:0}
+</style>
+<div class="g"><i></i></div><div class="f"></div>
+<svg width="1000" height="1720" fill="none" stroke="#f3f1f2" stroke-linejoin="round">
+  <defs>
+    <g id="r" stroke="none" fill="#f3f1f2"></g>
+    <clipPath id="c"><path d="M418 498H582V590H545V612H456V590H418ZM452 655H550Q552 688 585 692Q612 698 612 728V1030Q612 1050 592 1050H410Q390 1050 390 1030V728Q390 698 417 692Q450 688 452 655Z"/></clipPath>
+  </defs>
+  <path stroke="#1b1a1c" stroke-width="56" fill="#1b1a1c" d="M424 500H577Q584 500 584 507V570Q584 577 577 577H560Q540 577 540 597V640Q552 688 585 692Q614 698 614 728V1030Q614 1052 592 1052H410Q388 1052 388 1030V728Q388 698 417 692Q450 688 460 640V597Q460 577 440 577H424Q417 577 417 570V507Q417 500 424 500Z"/>
+  <g clip-path="url(#c)" id="fill"></g>
+  <path stroke-width="13" d="M467 612V601Q467 580 446 580H424Q412 580 412 568V506Q412 494 424 494H577Q589 494 589 506V568Q589 580 577 580H555Q534 580 534 601V612"/>
+  <path stroke-width="19" stroke-linecap="round" d="M455 622H546"/><path stroke-width="4" d="M452 640H549M452 650H549"/>
+  <path stroke-width="14" d="M452 655Q450 684 417 690Q384 696 384 730V1022Q384 1056 418 1056H583Q617 1056 617 1022V730Q617 696 584 690Q551 684 549 655"/>
+  <g stroke="#1b1a1c" stroke-width="16"><path id="o" d="M165 1352H400L436 1322L500 1380L564 1322L600 1352H835M250 1340H384L420 1310M750 1340H616L580 1310M482 1360L500 1342L518 1360L500 1378Z"/></g><use href="#o" stroke="#bcbabf" stroke-width="4"/>
+</svg>
+<div class="t" id="n"></div>
+<div class="t" style="top:1078px;font:500 143px/1 Cinzel;letter-spacing:-3px">MIQDAM</div><div class="t" style="top:1236px;font:500 50px/1 Cinzel;letter-spacing:-1px;color:#d6d4d8">ELIXIR</div>
+<div class="t" id="l" style="top:1474px;font-size:47px;color:#d6d4d8;-webkit-text-stroke-width:14px"></div>
+<script>
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const petal = Array.from({ length: 16 }, (_, i) => `<path transform="rotate(${i * 22.5})" d="M0 -20Q5 -38 0 -56Q-5 -38 0 -20" stroke="#f3f1f2" stroke-width="6"/>`).join("");
+$("r").innerHTML = petal + '<circle r="58" fill="none" stroke="#f3f1f2" stroke-width="5"/><circle r="16" fill="none" stroke="#f3f1f2" stroke-width="7"/>';
+let out = '<use href="#r" x="500" y="558"/>';
+for (const y of [0, 1, 2]) { out += `<use href="#r" x="500" y="${678 + y * 141}"/>`; for (const x of [382, 618]) out += `<use href="#r" x="${x}" y="${748 + y * 141}"/>`; }
+for (const y of [747, 818, 889, 960, 1031]) for (const x of [y % 2 ? 463 : 417, y % 2 ? 537 : 583]) out += `<circle cx="${x}" cy="${y}" r="9" stroke-width="7"/>`;
+$("fill").innerHTML = out;
+const words = (q.get("name") ?? "").toUpperCase().split(" "), n = $("n");
+n.innerHTML = words.join("<br>"); n.style.cssText += words.length > 1 ? "top:122px;font-size:146px;line-height:172px" : "top:205px;font-size:190px";
+document.fonts.ready.then(() => { const s = document.createRange(); s.selectNodeContents(n); const w = s.getBoundingClientRect().width; if (w > 640) n.style.fontSize = parseFloat(getComputedStyle(n).fontSize) * 640 / w + "px"; });
+$("l").innerHTML = (q.get("like") ? `inspired by ${q.get("like")}<br>` : "") + "extrait de parfum<br>" + q.get("size"); $("l").style.lineHeight = "72px"; if (!q.get("like")) $("l").style.top = "1512px";
+</script>

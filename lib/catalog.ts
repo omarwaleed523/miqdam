@@ -10,16 +10,18 @@ export type Product = {
   /** 1 (quiet) to 10 (loudest). One perfume per number: it picks the lettering, the gold disc and the pictures in public/b. */
   bold: number;
   top: L; heart: L; base: L; story: L; inStock: boolean;
+  /** Printed on the label as "inspired by …". */
+  like?: string;
 };
 
 const p = (bold: number, slug: string, en: string, ar: string, family: Family, gender: Product["gender"], occasions: Occasion[],
-  notes: [string, string, string], notesAr: [string, string, string], story: L): Product => ({
+  notes: [string, string, string], notesAr: [string, string, string], story: L, like?: string): Product => ({
   slug, bold, name: { en, ar }, family, gender, occasions,
   top: { en: notes[0], ar: notesAr[0] }, heart: { en: notes[1], ar: notesAr[1] }, base: { en: notes[2], ar: notesAr[2] },
-  story, inStock: true,
+  story, inStock: true, like,
 });
 
-// PLACEHOLDER products: replace the names, notes and texts with the real line. Keep them in order of boldness.
+// PLACEHOLDER products, except Wild Dates: replace the names, notes and texts with the real line. Keep them in order of boldness.
 export const PRODUCTS: Product[] = [
   p(1, "nada", "Nada", "ندى", "fresh", "unisex", ["daily", "office"],
     ["Bergamot, cucumber", "Lotus, green tea", "White musk"], ["برغموت، خيار", "لوتس، شاي أخضر", "مسك أبيض"],
@@ -42,9 +44,10 @@ export const PRODUCTS: Product[] = [
   p(7, "faris", "Faris", "فارس", "woody", "men", ["evening", "occasion"],
     ["Black pepper", "Leather, vetiver", "Oakmoss"], ["فلفل أسود", "جلد، نجيل الهند", "طحلب البلوط"],
     { en: "Leather and pepper. Stands straight and speaks last.", ar: "جلد وفلفل. واقف مفرود وبيتكلم في الآخر." }),
-  p(8, "saqr", "Saqr", "صقر", "oriental", "men", ["evening", "occasion"],
-    ["Saffron", "Amber, tobacco", "Cedar, benzoin"], ["زعفران", "عنبر، تبغ", "أرز، جاوي"],
-    { en: "Sees the whole room, picks one spot, and lands.", ar: "يشوف المكان كله، يختار نقطة واحدة، وينزل عليها." }),
+  // The real one so far. The name, "inspired by Khamrah", extrait de parfum and 80ml are from the printed label; the notes and text are not confirmed.
+  p(8, "wild-dates", "Wild Dates", "تمر برّي", "gourmand", "unisex", ["evening", "occasion"],
+    ["Cinnamon, nutmeg", "Dates, praline", "Vanilla, tonka"], ["قرفة، جوزة الطيب", "تمر، برالين", "فانيليا، تونكا"],
+    { en: "Dates and cinnamon over a slow fire. Sweet first, then the whole evening is yours.", ar: "تمر وقرفة على نار هادية. حلو في الأول، وبعدين السهرة كلها ليك." }, "Khamrah"),
   p(9, "hayba", "Hayba", "هيبة", "oriental", "unisex", ["occasion"],
     ["Saffron, cinnamon", "Oud, incense", "Labdanum, amber"], ["زعفران، قرفة", "عود، بخور", "لادن، عنبر"],
     { en: "People make space for it before they know why.", ar: "الناس بتوسّع له الطريق قبل ما تعرف ليه." }),
@@ -53,11 +56,13 @@ export const PRODUCTS: Product[] = [
     { en: "The one with our name on it. It walks in first.", ar: "اللي شايل اسمنا. بيدخل قبلك." }),
 ];
 
-export const SIZES = { "10ml": 190, "50ml": 750 } as const; // EGP
+export const SIZES = { "10ml": 190, "80ml": 750 } as const; // EGP
 export type Size = keyof typeof SIZES;
+export const FULL: Size = "80ml";                       // the full bottle, the one offers are about
+export const ML = parseInt(FULL);
 export const SET = { count: 5, ml: 5, price: 450 };        // tester set
-export const TRIO = { count: 3, price: 1950 };             // any three 50ml bottles
-export const TRIO_SAVING = TRIO.count * SIZES["50ml"] - TRIO.price;
+export const TRIO = { count: 3, price: 1950 };             // any three full bottles
+export const TRIO_SAVING = TRIO.count * SIZES[FULL] - TRIO.price;
 export const FREE_SHIPPING_FROM = 1500;
 export const ZONES = {
   cairo: { fee: 60, en: "Cairo & Giza", ar: "القاهرة والجيزة" },

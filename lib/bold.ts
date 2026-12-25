@@ -10,7 +10,6 @@ export const boldVars = (v: number) => ({
   "--bg": `rgb(${RGB.map((c) => Math.round(at(c, v))).join(" ")})`,
   "--r": at(DISC, v).toFixed(3),
   "--w": Math.round(100 + ((v - 1) / 9) * 800),
-  "--wd": Math.round(100 - ((v - 1) / 9) * 50),
   "--ink": v < 3.5 || v > 9.4 ? "#000" : "#fff",
 }) as CSSProperties;
 

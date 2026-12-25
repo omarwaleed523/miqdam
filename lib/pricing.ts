@@ -1,4 +1,4 @@
-import { bySlug, SIZES, SET, TRIO, ZONES, FREE_SHIPPING_FROM, type Size, type Zone } from "./catalog.ts";
+import { bySlug, FULL, SIZES, SET, TRIO, ZONES, FREE_SHIPPING_FROM, type Size, type Zone } from "./catalog.ts";
 
 export type Item =
   | { kind: "bottle"; slug: string; size: Size; qty: number }
@@ -21,19 +21,19 @@ export function parseItems(input: unknown): Item[] {
 }
 
 export function quote(items: Item[], zone: Zone) {
-  let subtotal = 0, fifties = 0;
+  let subtotal = 0, full = 0;
   for (const i of items) {
     subtotal += (i.kind === "set" ? SET.price : SIZES[i.size]) * i.qty;
-    if (i.kind === "bottle" && i.size === "50ml") fifties += i.qty;
+    if (i.kind === "bottle" && i.size === FULL) full += i.qty;
   }
-  const discount = Math.floor(fifties / TRIO.count) * (TRIO.count * SIZES["50ml"] - TRIO.price);
+  const discount = Math.floor(full / TRIO.count) * (TRIO.count * SIZES[FULL] - TRIO.price);
   const net = subtotal - discount;
   const shipping = net >= FREE_SHIPPING_FROM ? 0 : ZONES[zone].fee;
   return { subtotal, discount, shipping, total: net + shipping };
 }
 
 export function describe(i: Item, lang: "en" | "ar" = "en") {
-  if (i.kind === "bottle") return `${bySlug(i.slug)?.name[lang] ?? i.slug} · ${i.size}`;
+  if (i.kind === "bottle") return `${bySlug(i.slug)?.name[lang] ?? i.slug} · ${lang === "ar" ? `${parseInt(i.size)} مل` : i.size}`;
   const names = i.slugs.map((s) => bySlug(s)?.name[lang] ?? s).join(", ");
   return `${lang === "ar" ? "مجموعة العينات" : "Tester set"} (${names})`;
 }

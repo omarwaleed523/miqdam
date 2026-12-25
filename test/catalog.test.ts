@@ -17,5 +17,5 @@ test("the page and the pictures use the same grounds and discs", () => {
 test("boldness stays in range at both ends", () => {
   assert.deepEqual([score([1, 1, 1, 1]), score([2, 3, 2, 3]), score([4, 4, 4, 4])], [1, 6, 10]);
   const [a, b] = [boldVars(1), boldVars(10)] as Record<string, unknown>[];
-  assert.deepEqual([a["--w"], a["--wd"], a["--r"], b["--w"], b["--wd"], b["--r"]], [100, 100, "0.165", 900, 50, "3.000"]);
+  assert.deepEqual([a["--w"], a["--r"], b["--w"], b["--r"]], [100, "0.165", 900, "3.000"]);
 });
