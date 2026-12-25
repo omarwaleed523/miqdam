@@ -1,0 +1,66 @@
+"use client";
+import { useState } from "react";
+import { useStore } from "@/components/store.tsx";
+import { Price } from "@/components/ui.tsx";
+import { describe, quote } from "@/lib/pricing.ts";
+import { ZONES, type Zone } from "@/lib/catalog.ts";
+
+const ERRORS: Record<string, [string, string]> = {
+  name: ["Enter your full name.", "اكتب اسمك كاملاً."],
+  phone: ["Enter an 11-digit Egyptian mobile number (01…).", "اكتب رقم موبايل مصري من ١١ رقم."],
+  address: ["Enter your city and full address.", "اكتب المدينة والعنوان كاملاً."],
+  instapay: ["Enter the InstaPay transfer reference.", "اكتب رقم عملية التحويل."],
+  cart: ["Something in your cart is no longer available.", "أحد المنتجات لم يعد متاحاً."],
+  too_many: ["Too many unpaid orders from this number. Try later.", "طلبات كثيرة من هذا الرقم. حاول لاحقاً."],
+  payment: ["Card payment could not start. Choose another method.", "تعذر بدء الدفع. اختر طريقة أخرى."],
+  other: ["Something went wrong. Please try again.", "حدث خطأ. حاول مرة أخرى."],
+};
+
+export default function Form({ instapay, paymob, open }: { instapay: string; paymob: boolean; open: boolean }) {
+  const { lang, t, cart, ready, clear } = useStore();
+  const [zone, setZone] = useState<Zone>("cairo"), [method, setMethod] = useState("cod");
+  const [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  if (!ready) return null;
+  if (!open) return <p>{t("Ordering is not open yet.", "الطلب غير متاح حالياً.")}</p>;
+  if (!cart.length) return <p>{t("Your cart is empty.", "السلة فارغة.")}</p>;
+  const q = quote(cart, zone);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setError("");
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    try {
+      const res = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...fields, zone, method, items: cart }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      // Keep the cart for card payments until the gateway confirms.
+      if (method !== "paymob") clear();
+      location.assign(data.redirect);
+    } catch (err) { setError((err as Error).message); setBusy(false); }
+  }
+  const methods = [["cod", t("Cash on delivery", "الدفع عند الاستلام")], ...(instapay ? [["instapay", "InstaPay"]] : []), ...(paymob ? [["paymob", t("Card / wallet (Paymob)", "بطاقة أو محفظة (Paymob)")]] : [])];
+  return (
+    <form className="narrow" onSubmit={submit}>
+      <h1>{t("Checkout", "إتمام الطلب")}</h1>
+      <label>{t("Full name", "الاسم بالكامل")}<input name="name" required minLength={3} autoComplete="name" /></label>
+      <label>{t("Mobile", "الموبايل")}<input name="phone" required type="tel" autoComplete="tel" dir="ltr" placeholder="01012345678" /></label>
+      <label>{t("Email (optional)", "البريد (اختياري)")}<input name="email" type="email" autoComplete="email" dir="ltr" /></label>
+      <label>{t("Delivery area", "منطقة التوصيل")}<select value={zone} onChange={(e) => setZone(e.target.value as Zone)}>{Object.entries(ZONES).map(([k, z]) => <option key={k} value={k}>{z[lang]}</option>)}</select></label>
+      <label>{t("City / district", "المدينة / الحي")}<input name="city" required autoComplete="address-level2" /></label>
+      <label>{t("Street, building, apartment", "الشارع، العمارة، الشقة")}<input name="address" required minLength={8} autoComplete="street-address" /></label>
+      <label>{t("Notes (optional)", "ملاحظات (اختياري)")}<textarea name="notes" rows={2} /></label>
+      <fieldset><legend>{t("Payment", "الدفع")}</legend>
+        {methods.map(([k, label]) => <label key={k} className="radio"><input type="radio" checked={method === k} onChange={() => setMethod(k)} />{label}</label>)}
+        {method === "instapay" && <>
+          <p>{t("Transfer", "حوّل")} <strong><Price v={q.total} /></strong> {t("to", "إلى")} <strong dir="ltr">{instapay}</strong>. {t("Then enter the reference number. We confirm it before shipping.", "ثم اكتب رقم العملية. نراجعه قبل الشحن.")}</p>
+          <label>{t("Transfer reference", "رقم العملية")}<input name="instapayRef" required minLength={4} dir="ltr" autoCorrect="off" /></label>
+        </>}
+      </fieldset>
+      {cart.map((i, n) => <div className="line" key={n}><span>{i.qty} × {describe(i, lang)}</span></div>)}
+      {q.discount > 0 && <div className="line"><span>{t("Discount", "الخصم")}</span><span>− <Price v={q.discount} /></span></div>}
+      <div className="line"><span>{t("Delivery", "التوصيل")}</span><Price v={q.shipping} /></div>
+      <div className="line total"><span>{t("Total", "الإجمالي")}</span><Price v={q.total} /></div>
+      {error && <p className="error" role="alert">{(ERRORS[error] ?? ERRORS.other)[lang === "ar" ? 1 : 0]}</p>}
+      <button className="btn wide" disabled={busy}>{busy ? t("Placing order…", "جاري التأكيد…") : <>{t("Place order", "أكّد الطلب")} <Price v={q.total} /></>}</button>
+    </form>
+  );
+}
