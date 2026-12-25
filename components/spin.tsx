@@ -5,7 +5,7 @@ import type { Product } from "@/lib/catalog.ts";
 /** Pictures in public/b: `<bold>.webp` is the sharp front view, `<bold>-0..12.webp` is half a turn (-90° to 90°, front at 6). */
 const turns = new Map<number, HTMLImageElement[]>();
 export function loadTurn(k: number) {
-  if (!turns.has(k)) turns.set(k, Array.from({ length: 13 }, (_, i) => { const m = new Image(); m.src = `/b/${k}-${i}.webp`; return m; }));
+  if (!turns.has(k)) turns.set(k, Array.from({ length: 13 }, (_, i) => { const m = new Image(); if (i === 6) m.fetchPriority = "high"; m.src = `/b/${k}-${i}.webp`; return m; }));
   return turns.get(k)!;
 }
 const ready = (m: HTMLImageElement) => m.complete && m.naturalWidth > 0;

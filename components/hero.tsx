@@ -50,9 +50,9 @@ export function Hero() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
     const id = setTimeout(async () => {
-      await Promise.all([8, 9, 10].flatMap(loadTurn).map((m) => m.decode().catch(() => {})));
-      if (!used.current && scrollY < 80 && !document.hidden) glide(10, 1500, () => setTimeout(() => { if (!used.current) glide(START, 1300); }, 700));
-    }, 2200);
+      await Promise.all([new Promise((r) => setTimeout(r, 1700)), ...[8, 9, 10].flatMap(loadTurn).map((m) => m.decode().catch(() => {}))]);
+      if (stage.current && !used.current && scrollY < 80 && !document.hidden) glide(10, 1500, () => setTimeout(() => { if (stage.current && !used.current) glide(START, 1300); }, 700));
+    }, 500);
     return () => { clearTimeout(id); cancelAnimationFrame(raf.current); };
   }, []);
 
