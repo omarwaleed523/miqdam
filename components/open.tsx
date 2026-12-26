@@ -24,16 +24,19 @@ export function Open() {
       const goal = wanted(), dt = Math.min(64, time - last); last = time;
       now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-dt / 110));
       if (Math.abs(goal - now) < 0.02) now = goal;
-      film.draw(Math.round(now));
+      film.draw(Math.round(now)); if (near) load(4, 2, 1);
       raf = near && now !== goal ? requestAnimationFrame(step) : 0;
     };
     const ask = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
-    const start = () => { [canvas.width, canvas.height] = large.matches ? [1440, 810] : [640, 800]; film = new Film(canvas, large.matches ? "ow" : "o", N, ask); if (near) load(); };
-    const load = () => { film.load([5, 1].flatMap((by) => Array.from({ length: N }, (_, i) => i).filter((i) => i % by === 0))); ask(); }; // every fifth first, so it moves early
+    const start = () => { [canvas.width, canvas.height] = large.matches ? [1440, 810] : [640, 800]; film = new Film(canvas, large.matches ? "ow" : "o", N, ask); if (near) ask(); };
+    // Every so many-th picture, starting from where the visitor is: what has been passed comes last.
+    const load = (...every: number[]) => film.load(every.flatMap((by) => Array.from({ length: Math.ceil(N / by) }, (_, i) => i * by).sort((x, y) => wait(x) - wait(y))));
+    const wait = (i: number) => (i < now ? N + now - i : i - now);
     start(); large.addEventListener("change", start);
-    const eye = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) { load(); addEventListener("scroll", ask, { passive: true }); } else removeEventListener("scroll", ask); }, { rootMargin: "10% 0px" }); // tall phones: the section starts at 120% of the screen, and must not load before the first scroll
+    const early = setTimeout(() => { if (!near) load(4); }, 2500);   // enough to move with on a phone connection, once the first screen has its own pictures; the rest waits for a scroll
+    const eye = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) { ask(); addEventListener("scroll", ask, { passive: true }); } else removeEventListener("scroll", ask); }, { rootMargin: "10% 0px" }); // tall phones: the section starts at 120% of the screen
     eye.observe(el);
-    return () => { eye.disconnect(); removeEventListener("scroll", ask); large.removeEventListener("change", start); cancelAnimationFrame(raf); };
+    return () => { clearTimeout(early); eye.disconnect(); removeEventListener("scroll", ask); large.removeEventListener("change", start); cancelAnimationFrame(raf); };
   }, []);
   const facts = [
     [t("Extrait de parfum", "إكستريه دو بارفان"), t("The most concentrated kind there is. Start with two sprays.", "أعلى تركيز في العطور. ابدأ ببختين.")],
