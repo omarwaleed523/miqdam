@@ -31,7 +31,7 @@ export function Open() {
     const start = () => { [canvas.width, canvas.height] = large.matches ? [1440, 810] : [640, 800]; film = new Film(canvas, large.matches ? "ow" : "o", N, ask); if (near) load(); };
     const load = () => { film.load([5, 1].flatMap((by) => Array.from({ length: N }, (_, i) => i).filter((i) => i % by === 0))); ask(); }; // every fifth first, so it moves early
     start(); large.addEventListener("change", start);
-    const eye = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) { load(); addEventListener("scroll", ask, { passive: true }); } else removeEventListener("scroll", ask); }, { rootMargin: "25% 0px" });
+    const eye = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) { load(); addEventListener("scroll", ask, { passive: true }); } else removeEventListener("scroll", ask); }, { rootMargin: "10% 0px" }); // tall phones: the section starts at 120% of the screen, and must not load before the first scroll
     eye.observe(el);
     return () => { eye.disconnect(); removeEventListener("scroll", ask); large.removeEventListener("change", start); cancelAnimationFrame(raf); };
   }, []);
