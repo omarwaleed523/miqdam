@@ -2,7 +2,8 @@
 # Usage: python bottle.py scene <out dir> 1,2,..,10 [samples] [wide]    the ten rooms, tall for phones or wide for large screens
 #                         close <out dir> 1,2,..,10 [samples]            the ten labels up close
 #                         sets  <out dir> trio,vials,door,wdoor,og [samples]
-#                         open  <out dir> 8 [samples] [frame,frame,..]   the 36 pictures of the opening bottle
+#                         open  <out dir> all|0,1,.. [samples] [wide]    the 71 pictures of the opening bottle
+#                         turn  <out dir> all|1,2,.. [samples] [wide]    what the slider shows between two perfumes
 import bpy, sys, math, os
 mode, out = sys.argv[1], os.path.abspath(sys.argv[2])
 ks = [int(x) for x in sys.argv[3].split(',') if x.isdigit()] if len(sys.argv) > 3 else list(range(1, 11))
@@ -251,25 +252,31 @@ def lamps(p):
     area((-4.5, -8, 6.5), (0, 0, 2.8), (2.4, 4), 420 * p, (1, .98, .95)); area((1.5, -2, 12), (0, 0, 6), (3, 2), 150 * p, (1, .94, .85))
 
 def smooth(a, b, t): t = min(1, max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t)
-FRAMES = 36
+FRAMES = 71
+portrait = 'wide' not in sys.argv
+def view(portrait): camera(*(((0, -21, 2.7), (0, 0, 3.55)) if portrait else ((0, -21, 2.4), (0, 0, 2.35))), fov=.52 if portrait else .54, dof=20.6, fstop=.9)
 if mode == 'scene':                                       # the ten hero pictures; `wide` for large screens
-    portrait = 'wide' not in sys.argv
     for k in ks:
         clear(); lv = (k - 1) / 9; room(lv); key(.75 + .25 * lv, portrait); bottle(k)
-        if portrait: camera((0, -21, 2.7), (0, 0, 3.55), fov=.52, dof=20.6, fstop=.9)
-        else: camera((0, -21, 2.4), (0, 0, 2.35), fov=.54, dof=20.6, fstop=.9)
+        view(portrait)
         render(f"{out}/{'s' if portrait else 'w'}{k}", *((1080, 1350) if portrait else (1920, 1080)))
 if mode == 'close':                                       # the label from the side, very near
     for k in ks:
         clear(); lv = (k - 1) / 9; room(lv); key(1.15); bottle(k, turn=-26)
         camera((-1.2, -11, 3.5), (.12, 0, 2.95), fov=.40, dof=10.35, fstop=1.4); render(f'{out}/c{k}', 1080, 1350)
+if mode == 'turn':                                        # picture i = 15 per step; a step is half a turn: perfume k to its edge, then k + 1 from its edge
+    for i in (ks or [i for i in range(136) if i % 15]):   # the multiples of 15 are the ten rooms themselves
+        k, deg = i // 15 + 1, i % 15 * 12; near = min(deg, 180 - deg); f = .5 * (near / 90) ** (1 / 1.6); f = f if deg < 90 else 1 - f   # the same easing as components/hero.tsx
+        clear(); lv = (k - 1 + f) / 9; room(lv); key(.75 + .25 * lv, portrait); bottle(k, turn=deg) if deg < 90 else bottle(k + 1, turn=deg - 180)
+        view(portrait); render(f"{out}/{'r' if portrait else 'rw'}{i}", *((640, 800) if portrait else (1280, 720)))
 if mode == 'open':                                        # scroll sequence: turns to the front, the light comes up, the cap lifts
-    pick = [int(x) for x in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(FRAMES)
-    for i in pick:
-        t = i / (FRAMES - 1); clear(); lv = mixv(.02, .78, smooth(.05, .7, t)); room(lv); key(.55 + .45 * smooth(0, .5, t))
+    for i in ks or range(FRAMES):
+        t = i / (FRAMES - 1); clear(); lv = mixv(.02, .78, smooth(.05, .7, t)); room(lv); key(.55 + .45 * smooth(0, .5, t), portrait)
         b, cap = bottle(8, turn=mixv(-62, 10, smooth(0, .62, t))); sprayer(b)
         up = smooth(.42, .86, t); cap.location = (-.25 * up, 0, 2.15 * up); cap.rotation_euler = (math.radians(-10 * up), math.radians(-15 * up), 0)
-        camera((0, -21, mixv(2.2, 3.0, t)), (0, 0, mixv(3.3, 4.35, smooth(.35, .9, t))), fov=mixv(.44, .54, smooth(.35, .9, t)), dof=20.6, fstop=.9); render(f'{out}/o{i}', 720, 900)
+        fov = mixv(.44, .54, smooth(.35, .9, t))
+        if not portrait: fov = 2 * math.atan(math.tan(fov / 2) * 1.22)   # the same height plus 22% of air, for the top bar
+        camera((0, -21, mixv(2.2, 3.0, t)), (0, 0, mixv(3.3, 4.35, smooth(.35, .9, t))), fov=fov, dof=20.6, fstop=.9); render(f"{out}/{'o' if portrait else 'ow'}{i}", *((720, 900) if portrait else (1600, 900)))
 if mode == 'sets':
     what = sys.argv[3]
     if 'trio' in what:

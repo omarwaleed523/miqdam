@@ -35,10 +35,13 @@ python tools/bottle.py scene raw 1,2,3,4,5,6,7,8,9,10 80       # the ten rooms, 
 python tools/bottle.py scene raw 1,2,3,4,5,6,7,8,9,10 80 wide  # the same for large screens
 python tools/bottle.py close raw 1,2,3,4,5,6,7,8,9,10 80       # the labels up close
 python tools/bottle.py sets raw trio,vials,door,wdoor,og 96
-python tools/bottle.py open raw 8 48                           # the 36 pictures of the bottle that opens while you scroll
+python tools/bottle.py open raw all 48                         # the 71 pictures of the bottle that opens while you scroll
+python tools/bottle.py open raw all 48 wide
+python tools/bottle.py turn raw all 32                         # what the slider shows between two perfumes
+python tools/bottle.py turn raw all 32 wide
 python tools/pack.py raw public/b                              # glow, film look, spray, and the web sizes
 ```
 
 Run one render at a time: two at once can fill the graphics memory. `node tools/girih.mjs` draws the star pattern, `public/girih.svg`. The picture for shared links, `public/b/og.jpg`, is a 1200 x 630 screenshot of `tools/og.html`.
 
-To use real photos instead, save them in `public/b` under the same names, by boldness: `s8.webp` (tall), `t8.webp` (the same, small), `w8.webp` (wide), `c8.webp` (label up close).
+To use real photos instead, save them in `public/b` under the same names, by boldness: `s8.webp` (tall), `t8.webp` (the same, small), `w8.webp` (wide), `c8.webp` (label up close). The turning and opening pictures (`r`, `rw`, `o`, `ow`) need the 3D bottle or a turntable.

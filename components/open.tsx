@@ -1,30 +1,39 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "./store.tsx";
+import { Film, LARGE } from "./film.ts";
+import { Scene } from "./ui.tsx";
 import { ML } from "@/lib/catalog.ts";
 
-const N = 36; // pictures in public/b/o
+const N = 71; // pictures in public/b/o (tall) and public/b/ow (wide)
 
-/** The bottle turns, its cap lifts and it sprays while the section scrolls past. The page itself never stops or slows down. */
+/** The bottle turns, its cap lifts and it sprays while the section scrolls past, and all of it happens while the bottle is fully in view.
+    On phones nothing holds the page. On large screens the picture stays in place for one extra screen, as the stylesheet says. */
 export function Open() {
-  const { t } = useStore(), film = useRef<HTMLDivElement>(null), [still, setStill] = useState(false);
+  const { t } = useStore(), track = useRef<HTMLDivElement>(null), [still, setStill] = useState(false);
   useEffect(() => {
-    const el = film.current!, g = el.querySelector("canvas")!.getContext("2d")!, pics: HTMLImageElement[] = [];
+    const el = track.current!, canvas = el.querySelector("canvas")!, large = matchMedia(LARGE);
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return setStill(true);
-    let shown = -1, raf = 0;
-    const ready = (i: number) => pics[i]?.complete && pics[i].naturalWidth > 0;
-    const draw = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect(), p = (innerHeight - r.top) / (innerHeight + r.height);
-      let i = Math.max(0, Math.min(N - 1, Math.round(((p - 0.2) / 0.5) * (N - 1))));
-      while (i > 0 && !ready(i)) i--;
-      if (i !== shown && ready(i)) { shown = i; g.drawImage(pics[i], 0, 0); }
+    let film: Film, near = false, raf = 0, now = -1, last = 0;
+    const wanted = () => {
+      const r = el.getBoundingClientRect(), from = innerHeight * 0.8, to = large.matches ? innerHeight * 1.15 - r.height : 90;   // the top of the track when the show starts and ends
+      return Math.max(0, Math.min(1, (from - r.top) / (from - to))) * (N - 1);
     };
-    const ask = () => { raf ||= requestAnimationFrame(draw); };
-    const load = () => { for (const step of [5, 1]) for (let i = 0; i < N; i += step) if (!pics[i]) { const m = pics[i] = new Image(); m.onload = ask; m.src = `/b/o/${i}.webp`; } }; // every fifth first, so it moves early
-    const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); ask(); addEventListener("scroll", ask, { passive: true }); } else removeEventListener("scroll", ask); }, { rootMargin: "25% 0px" });
+    // Follows the scroll with a little weight, so one notch of a mouse wheel becomes a glide instead of a jump.
+    const step = (time: number) => {
+      const goal = wanted(), dt = Math.min(64, time - last); last = time;
+      now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-dt / 110));
+      if (Math.abs(goal - now) < 0.02) now = goal;
+      film.draw(Math.round(now));
+      raf = near && now !== goal ? requestAnimationFrame(step) : 0;
+    };
+    const ask = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+    const start = () => { [canvas.width, canvas.height] = large.matches ? [1440, 810] : [640, 800]; film = new Film(canvas, large.matches ? "ow" : "o", N, ask); if (near) load(); };
+    const load = () => { film.load([5, 1].flatMap((by) => Array.from({ length: N }, (_, i) => i).filter((i) => i % by === 0))); ask(); }; // every fifth first, so it moves early
+    start(); large.addEventListener("change", start);
+    const eye = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) { load(); addEventListener("scroll", ask, { passive: true }); } else removeEventListener("scroll", ask); }, { rootMargin: "25% 0px" });
     eye.observe(el);
-    return () => { eye.disconnect(); removeEventListener("scroll", ask); cancelAnimationFrame(raf); };
+    return () => { eye.disconnect(); removeEventListener("scroll", ask); large.removeEventListener("change", start); cancelAnimationFrame(raf); };
   }, []);
   const facts = [
     [t("Extrait de parfum", "إكستريه دو بارفان"), t("The most concentrated kind there is. Start with two sprays.", "أعلى تركيز في العطور. ابدأ ببختين.")],
@@ -33,9 +42,13 @@ export function Open() {
   ];
   return (
     <section className="open">
-      <div className="wrap"><h2>{t("Two sprays. That’s all.", "بختين، وكفاية.")}</h2></div>
-      <div className="film" ref={film} role="img" aria-label={t("The bottle opens and sprays", "الزجاجة بتتفتح وبترش")}>
-        {still ? <img src={`/b/o/${N - 1}.webp`} alt="" loading="lazy" /> : <canvas width={640} height={800} />}
+      <div className="track" ref={track} data-still={still}>
+        <div className="film">
+          <h2>{t("Two sprays. That’s all.", "بختين، وكفاية.")}</h2>
+          <div role="img" aria-label={t("The bottle opens and sprays", "الزجاجة بتتفتح وبترش")}>
+            {still ? <Scene tall={`o/${N - 1}`} wide={`ow/${N - 1}`} loading="lazy" /> : <canvas />}
+          </div>
+        </div>
       </div>
       <ul className="facts">{facts.map(([h, b]) => <li key={h}><h3>{h}</h3><p>{b}</p></li>)}</ul>
     </section>
