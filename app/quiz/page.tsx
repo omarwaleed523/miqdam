@@ -1,10 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useStore } from "@/components/store.tsx";
-import { Inked, Price, Strip, useFit } from "@/components/ui.tsx";
-import { Flask } from "@/components/spin.tsx";
-import { boldVars, score } from "@/lib/bold.ts";
-import { FULL, ML, PRODUCTS, SIZES, type Product } from "@/lib/catalog.ts";
+import { Card, Price, Scene } from "@/components/ui.tsx";
+import { score } from "@/lib/bold.ts";
+import { FULL, ML, PRODUCTS, SIZES } from "@/lib/catalog.ts";
 
 type L = [en: string, ar: string];
 // Four scenes, each answered from quietest to boldest.
@@ -23,14 +22,13 @@ export default function Quiz() {
   const { lang, t, add } = useStore();
   const [ans, setAns] = useState<number[]>([]), [who, setWho] = useState<string | null>(null), [shared, setShared] = useState(false);
   const i = lang === "ar" ? 1 : 0, scene = SCENES[ans.length], n = ans.length ? score(ans) : 1;
-  const stage = useRef<HTMLDivElement>(null);
   if (who === null) return (
-    <div className="full quiz stage" style={boldVars(ans.length ? Math.min(9, n) : 4)}>
-      <i className="gong" />
+    <div className="full quiz">
+      <Scene tall="door" wide="wdoor" style={{ opacity: 0.12 + 0.17 * ans.length }} />
       <div className="ask-box" key={ans.length}>
         <progress value={ans.length + 1} max={SCENES.length + 1} aria-label={t("Question", "السؤال")} />
         <h1>{scene ? scene.q[i] : t("Who will wear it?", "مين هيلبسه؟")}</h1>
-        {scene ? scene.a.map((a, x) => <button key={a[0]} className="answer" style={{ fontWeight: 200 + x * 230 }} onClick={() => { setAns([...ans, x + 1]); scrollTo(0, 0); }}>{a[i]}</button>)
+        {scene ? scene.a.map((a, x) => <button key={a[0]} className="answer" onClick={() => { setAns([...ans, x + 1]); scrollTo(0, 0); }}>{a[i]}</button>)
           : WHO.map(([k, a]) => <button key={k} className="answer" onClick={() => { setWho(k); scrollTo(0, 0); try { localStorage.setItem("match", JSON.stringify([n, near(k, n)[0]?.slug])); } catch {} }}>{a[i]}</button>)}
         {ans.length > 0 && <button className="link" onClick={() => setAns(ans.slice(0, -1))}>{t("Back", "رجوع")}</button>}
       </div>
@@ -46,24 +44,20 @@ export default function Quiz() {
   }
   return (
     <div className="full">
-      <Result p={p} n={n} stage={stage} />
-      <div className="top">
+      <div className="result">
+        <Scene tall={`s${p.bold}`} wide={`w${p.bold}`} alt={t(`${p.name.en} perfume bottle`, `زجاجة عطر ${p.name.ar}`)} />
+        <div className="wrap">
         <h1>{t(`You’re a ${n}.`, `جرأتك ${n} من 10`)}</h1>
-        <p className="story">{t("Your scent is", "عطرك")} {p.name[lang]}. {p.story[lang]}</p>
+        <p className="lead">{t("Your scent is", "عطرك")} {p.name[lang]}. {p.story[lang]}</p>
         <div className="row">
           <button className="btn grow" onClick={() => add({ kind: "bottle", slug: p.slug, size: FULL, qty: 1 })}>{t(`Add ${ML}ml`, `أضف ${ML} مل`)} <Price v={SIZES[FULL]} /></button>
           <button className="btn ghost" onClick={share}>{shared ? t("Link copied", "اتنسخ اللينك") : t("Dare a friend", "اتحدى صاحبك")}</button>
         </div>
         <button className="link" onClick={() => { setAns([]); setWho(null); }}>{t("Start again", "ابدأ من جديد")}</button>
+        </div>
       </div>
-      <h2 className="top">{t("Also close to you", "قريبين منك كمان")}</h2>
-      <div className="strips">{fits.slice(1, 3).map((x) => <Strip key={x.slug} p={x} />)}</div>
+      <section className="near wrap"><h2>{t("Also close to you", "قريبين منك كمان")}</h2>
+        <div className="grid">{fits.slice(1, 3).map((x) => <Card key={x.slug} p={x} />)}</div></section>
     </div>
   );
-}
-
-function Result({ p, n, stage }: { p: Product; n: number; stage: React.RefObject<HTMLDivElement | null> }) {
-  const { lang } = useStore();
-  useFit(stage, () => p.bold, [p, lang]);
-  return <div className="stage lit result" ref={stage} style={boldVars(p.bold)} data-n={n}><Inked><p className="name">{p.name[lang]}</p></Inked><Flask p={p} sharp /></div>;
 }

@@ -1,9 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useStore } from "@/components/store.tsx";
-import { Price, Thumb } from "@/components/ui.tsx";
-import { boldVars } from "@/lib/bold.ts";
-import { FULL, ML, PRODUCTS, SET, SIZES, TRIO, bySlug } from "@/lib/catalog.ts";
+import { Coin, Price, Thumb } from "@/components/ui.tsx";
+import { FULL, ML, BOLDEST, SET, SIZES, TRIO, bySlug } from "@/lib/catalog.ts";
 
 export default function Build({ testers }: { testers: boolean }) {
   const { lang, t, add } = useStore();
@@ -17,15 +16,15 @@ export default function Build({ testers }: { testers: boolean }) {
         {mode(false, t(`${TRIO.count} full bottles, ${ML}ml`, `${TRIO.count} زجاجات ${ML} مل`), TRIO.price)}
         {mode(true, t(`${SET.count} testers, ${SET.ml}ml`, `${SET.count} عينات ${SET.ml} مل`), SET.price)}
       </div>
-      <div className="picks">{PRODUCTS.map((p) => {
+      <div className="picks">{BOLDEST.map((p) => {
         const on = picked.includes(p.slug);
         return <button key={p.slug} className="pick" aria-pressed={on} disabled={!p.inStock || (!on && !left)}
           onClick={() => setPicked(on ? picked.filter((s) => s !== p.slug) : [...picked, p.slug])}>
-          <Thumb p={p} /><span><strong className="name" style={boldVars(p.bold)}>{p.name[lang]}</strong>{p.top[lang]}</span><b>{p.bold}</b></button>;
+          <Thumb p={p} /><span><strong>{p.name[lang]}</strong>{p.top[lang]}</span><Coin n={p.bold} /></button>;
       })}</div>
       <div className="bar">
         <div className="slots" role="img" aria-label={t(`${picked.length} of ${count} picked`, `تم اختيار ${picked.length} من ${count}`)}>{Array.from({ length: count }, (_, n) =>
-          <i key={n} data-full={!!picked[n]}>{picked[n] && bySlug(picked[n])!.bold}</i>)}</div>
+          <i key={n} className="coin" data-full={!!picked[n]}>{picked[n] && bySlug(picked[n])!.bold}</i>)}</div>
         <button className="btn grow" disabled={left > 0} onClick={() => {
             if (small) add({ kind: "set", slugs: picked, qty: 1 }); else add(...picked.map((slug) => ({ kind: "bottle" as const, slug, size: FULL, qty: 1 })));
             setPicked([]);

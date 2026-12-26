@@ -9,7 +9,7 @@ Bilingual perfume store (Arabic and English) with guest checkout, order tracking
 - [ ] **Prices and offers**: 190 (10ml), 750 (80ml), three for 1,950, five testers for 450, free delivery over 1,500
 - [ ] **Delivery fees and times**: 60 / 75 / 95 EGP, 2 to 5 working days
 - [ ] **Returns**: 14 days unopened, damaged items replaced free (`components/faq.tsx`)
-- [ ] **Bottle**: 3D renders based on photos. The label is redrawn from a photo, not from the print file. The cap, the 10ml bottle and the 5ml testers are guesses
+- [ ] **Bottle**: 3D renders based on photos. The label is redrawn from a photo, not from the print file. The cap, the sprayer under it, the 10ml bottle and the 5ml testers are guesses. The 10ml size shows the 80ml picture
 - [ ] **Name**: check the trademark register and Instagram for MIQDAM / مقدام
 
 ## Optional, off until set in Vercel
@@ -20,13 +20,13 @@ Bilingual perfume store (Arabic and English) with guest checkout, order tracking
 
 ## How the design works
 
-- `boldVars(1..10)` in `lib/bold.ts` sets the ground, disc size and letter weight. Everything visual reads those.
-- `Flask` (`components/spin.tsx`) draws disc and bottle. While it turns, it shows frames on a canvas; at rest, the sharp still.
-- `Inked` (`components/ui.tsx`) prints lettering twice, so it is black exactly where the gold disc passes behind it.
-- Lettering: Bodoni Moda for scents and headings, Cinzel only for the name MIQDAM, Alexandria for Arabic and body text.
-- `components/hero.tsx` is the dial. Touch is read from the finger position; the hidden slider serves the keyboard and screen readers.
-- Nothing may get in the way of scrolling: no pinned sections, nothing that plays by itself, and a finger on a bottle scrolls the page. The "Turn it" button turns the bottle.
-- Each perfume needs its own boldness from 1 to 10. More than 10 perfumes needs a change in `lib/bold.ts` and new pictures.
+- **Boldness is light.** The pictures go from a dark room (1) to full light (10). The slider on the first screen (`components/hero.tsx`) fades between the ten pictures like a dimmer.
+- **One typeface**, Fustat, for Arabic and English. The logo is the lettering of the label, drawn as a shape in `components/ui.tsx`.
+- **One accent.** Gold is only light in a picture, or something you can press or have chosen. Keep one gold button per screen. No other colours.
+- **The bottle opens while you scroll past it** (`components/open.tsx`, 36 pictures in `public/b/o`). The page never stops for it. The pictures load on the first scroll; with reduced motion or data saver on, one still picture shows instead.
+- Nothing may get in the way of scrolling: no pinned sections, nothing that plays by itself, no pop-ups. Touch on the slider is read from the finger position; the hidden slider serves the keyboard and screen readers.
+- Each perfume needs its own boldness from 1 to 10 and four pictures (see `README.md`). More than 10 perfumes needs changes in `components/hero.tsx` and new pictures.
+- Lists run from bold to quiet, so the brightest pictures come first (`BOLDEST` in `lib/catalog.ts`).
 - First visit: Arabic if the phone is set to Arabic, otherwise English.
 
 ## Things to know

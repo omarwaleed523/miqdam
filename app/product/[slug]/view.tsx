@@ -1,43 +1,39 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useStore } from "@/components/store.tsx";
-import { Bars, Inked, Price, Strip, useFit } from "@/components/ui.tsx";
-import { Flask, lookAround } from "@/components/spin.tsx";
-import { boldVars } from "@/lib/bold.ts";
+import { Card, Coin, Price, Shot } from "@/components/ui.tsx";
 import { FULL, PRODUCTS, SIZES, TRIO, TRIO_SAVING, ZONES, FREE_SHIPPING_FROM, bySlug, type Size } from "@/lib/catalog.ts";
 import { FAMILIES, OCCASIONS, REACH, reach } from "@/lib/labels.ts";
 
 export default function View({ slug }: { slug: string }) {
   const { lang, t, add } = useStore();
   const [size, setSize] = useState<Size>(FULL);
-  const stage = useRef<HTMLDivElement>(null);
   const p = bySlug(slug)!, i = lang === "ar" ? 1 : 0, r = reach(p.bold);
-  useFit(stage, () => p.bold, [slug, lang]);
-  const near = [PRODUCTS.findLast((x) => x.bold < p.bold), PRODUCTS.find((x) => x.bold > p.bold)];
+  const near = [PRODUCTS.findLast((x) => x.bold < p.bold), PRODUCTS.find((x) => x.bold > p.bold)].filter((x) => x !== undefined);
   return (
     <div className="full">
       <div className="product">
-        <div className="stage lit" ref={stage} style={boldVars(p.bold)}>
-          <Inked><h1 className="name">{p.name[lang]}</h1></Inked>
-          <Flask p={p} sharp spin fly alt={t(`${p.name.en} perfume bottle`, `زجاجة عطر ${p.name.ar}`)} />
-          <button className="turn" onClick={() => lookAround(stage.current!.querySelector(".flask")!, p.bold)}>{t("Turn it", "لفّها")}</button>
+        <div className="gallery" tabIndex={0} role="group" aria-label={t("Pictures", "الصور")}>
+          <Shot p={p} fly fetchPriority="high" />
+          <Shot p={p} src={`/b/c${p.bold}.webp`} alt={t(`The label of ${p.name.en} up close`, `ليبل ${p.name.ar} من قريب`)} loading="lazy" />
         </div>
         <div className="details">
-          <p className="story">{p.story[lang]}</p>
+          <div className="named"><h1>{p.name[lang]}</h1><Coin n={p.bold} /></div>
           {p.like && <p className="tip">{t("Inspired by", "مستوحى من")} <strong>{p.like}</strong></p>}
-          <div className="volume"><strong>{p.bold}</strong><div><Bars k={p.bold} /><p>{t("Boldness, out of 10", "الجرأة، من 10")}</p></div></div>
+          <p className="lead">{p.story[lang]}</p>
           <div className="sizes" role="group" aria-label={t("Size", "الحجم")}>{(Object.keys(SIZES) as Size[]).map((s) =>
             <button key={s} aria-pressed={size === s} onClick={() => setSize(s)}><strong>{parseInt(s)} {t("ml", "مل")}</strong><Price v={SIZES[s]} /></button>)}
           </div>
           {size === FULL && <p className="tip">{t(`Take any ${TRIO.count} and save`, `خد أي ${TRIO.count} ووفّر`)} <Price v={TRIO_SAVING} /></p>}
           <dl className="hours">
-            <dt>{t("When you spray", "أول ما ترش")}</dt><dd>{p.top[lang]}</dd>
-            <dt>{t("When you arrive", "لما توصل")}</dt><dd>{p.heart[lang]}</dd>
-            <dt>{t("When you’ve left", "بعد ما تمشي")}</dt><dd>{p.base[lang]}</dd>
+            <div><dt>{t("When you spray", "أول ما ترش")}</dt><dd>{p.top[lang]}</dd></div>
+            <div><dt>{t("When you arrive", "لما توصل")}</dt><dd>{p.heart[lang]}</dd></div>
+            <div><dt>{t("When you’ve left", "بعد ما تمشي")}</dt><dd>{p.base[lang]}</dd></div>
           </dl>
           <div className="reach"><div aria-hidden="true">{[2, 1, 0].map((n) => <i key={n} data-on={n <= r} />)}</div>
             <p>{t("Who will notice", "مين هياخد باله")}<strong>{REACH[r][i]}</strong></p></div>
           <dl className="specs">
+            <dt>{t("Boldness", "الجرأة")}</dt><dd>{t(`${p.bold} out of 10`, `${p.bold} من 10`)}</dd>
             <dt>{t("Strength", "التركيز")}</dt><dd>{t("Extrait de parfum", "إكستريه دو بارفان")}</dd>
             <dt>{t("Smells", "ريحته")}</dt><dd>{FAMILIES[p.family][i]}</dd>
             <dt>{t("Wear it for", "مناسب لـ")}</dt><dd>{p.occasions.map((o) => OCCASIONS[o][i]).join(lang === "ar" ? "، " : ", ")}</dd>
@@ -52,7 +48,8 @@ export default function View({ slug }: { slug: string }) {
           </div>
         </div>
       </div>
-      <div className="near">{near.map((x, n) => x && <div key={x.slug}><h2>{n ? t("Go bolder", "أجرأ") : t("Go softer", "أهدى")}</h2><Strip p={x} still /></div>)}</div>
+      <section className="near wrap"><h2>{near.length === 2 ? t("One softer, one bolder", "واحد أهدى، وواحد أجرأ") : p.bold === 1 ? t("One step bolder", "خطوة أجرأ") : t("One step softer", "خطوة أهدى")}</h2>
+        <div className="grid">{near.map((x) => <Card key={x.slug} p={x} still />)}</div></section>
     </div>
   );
 }

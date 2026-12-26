@@ -70,4 +70,6 @@ export const ZONES = {
   upper: { fee: 95, en: "Upper Egypt & other", ar: "الصعيد ومحافظات أخرى" },
 } as const;
 export type Zone = keyof typeof ZONES;
+/** The order people browse in: the brightest pictures first. */
+export const BOLDEST = PRODUCTS.toReversed();
 export const bySlug = (s: string) => PRODUCTS.find((x) => x.slug === s);

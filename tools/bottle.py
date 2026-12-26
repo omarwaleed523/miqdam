@@ -1,4 +1,8 @@
-# Usage: python bottle.py spin|still|test <out dir> [k,k,..] [samples], or scene <out dir> trio,vials,macro,og. Needs tools/labels (node tools/labels.mjs).
+# Renders the pictures of the store as raw light (.npy); pack.py develops them. Needs tools/labels (node tools/labels.mjs).
+# Usage: python bottle.py scene <out dir> 1,2,..,10 [samples] [wide]    the ten rooms, tall for phones or wide for large screens
+#                         close <out dir> 1,2,..,10 [samples]            the ten labels up close
+#                         sets  <out dir> trio,vials,door,wdoor,og [samples]
+#                         open  <out dir> 8 [samples] [frame,frame,..]   the 36 pictures of the opening bottle
 import bpy, sys, math, os
 mode, out = sys.argv[1], os.path.abspath(sys.argv[2])
 ks = [int(x) for x in sys.argv[3].split(',') if x.isdigit()] if len(sys.argv) > 3 else list(range(1, 11))
@@ -10,10 +14,7 @@ def lin(h, a=1.0):
     c = [int(h[i:i+2], 16) / 255 for i in (1, 3, 5)]
     return tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in c) + (a,)
 
-# Must match lib/bold.ts: ground colour and gold disc radius (in bottle heights) per boldness.
-GROUND = ['#cfcfcc', '#a6a6a3', '#777775', '#2b2b2a', '#161616', '#000000', '#000000', '#000000', '#000000', '#000000']
-DISC = [.165, .20, .25, .31, .38, .46, .56, .70, .95, 3.0]
-GOLD = '#e4a820'
+GOLD = '#f0b23c'
 LIQUID = [('#fbf6e2', .10), ('#f8edc4', .22), ('#f7e2a0', .34), ('#f4d27a', .50), ('#efbe52', .72), ('#ecae3a', .85), ('#e59c2c', 1.0), ('#b4560f', 1.7), ('#9a3f0c', 2.1), ('#7a2a08', 2.6)]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -34,7 +35,7 @@ cy.max_bounces = 32; cy.transmission_bounces = 28; cy.glossy_bounces = 12; cy.tr
 cy.caustics_reflective = False; cy.caustics_refractive = True; cy.sample_clamp_indirect = 6; cy.blur_glossy = .5
 sc.render.use_persistent_data = True
 sc.view_settings.view_transform = 'Standard'
-sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.image_settings.compression = 15
+sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_mode = 'RGB'; sc.render.image_settings.color_depth = '16'   # tools/grade.py turns these into pictures
 
 def mesh(name, verts, faces, mat, smooth=True):
     m = bpy.data.meshes.new(name); m.from_pydata(verts, [], faces); m.validate(); m.update()
@@ -117,7 +118,7 @@ def label_mat(k):
     b = N_.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .25; b.inputs['Distance'].default_value = .012
     p = N_.new('ShaderNodeBsdfPrincipled'); p.inputs['Roughness'].default_value = .42; p.inputs['Specular IOR Level'].default_value = .35
     L.new(im.outputs['Color'], p.inputs['Base Color']); L.new(im.outputs['Color'], b.inputs['Height']); L.new(b.outputs[0], p.inputs['Normal'])
-    L.new(im.outputs['Color'], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = .22   # keeps small print readable
+    L.new(im.outputs['Color'], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = .16   # keeps small print readable
     L.new(p.outputs[0], o.inputs['Surface']); return m
 def emit_mat(name, color, strength):
     m, nt, o = node_mat(name); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = color; e.inputs[1].default_value = strength; nt.links.new(e.outputs[0], o.inputs['Surface']); return m
@@ -131,7 +132,7 @@ def bottle(k, loc=(0, 0, 0), turn=0):
     parts = [mesh('glass', *loft([ring(*q) for q in outer_profile()] + [ring(*q) for q in reversed(inner_profile())]), GLASS)]
     liq = [ring(z - .004, a + .006, b + .006, n) for z, a, b, n in inner_profile(4.6)]
     parts.append(mesh('liquid', *loft(liq), liquid_mat(k)))
-    cap = [(5.05, .30), (5.05, .60), (5.05, .685), (5.06, .70), (5.08, .708)] + [(mixv(5.08, 6.88, i / 20), .708 + .172 * math.sin(i / 20 * math.pi / 2) ** .9) for i in range(1, 21)] + [(6.92, .876), (6.945, .86), (6.95, .84), (6.95, .4)]
+    cap = [(6.3, .10), (6.3, .54), (6.2, .56), (5.10, .56), (5.05, .60), (5.05, .685), (5.06, .70), (5.08, .708)] + [(mixv(5.08, 6.88, i / 20), .708 + .172 * math.sin(i / 20 * math.pi / 2) ** .9) for i in range(1, 21)] + [(6.92, .876), (6.945, .86), (6.95, .84), (6.95, .4)]
     parts.append(mesh('cap', *loft([ring(z, r, r, 2) for z, r in cap]), WOOD))
     tube = []                                            # dip tube
     for i in range(24):
@@ -150,8 +151,16 @@ def bottle(k, loc=(0, 0, 0), turn=0):
     parts.append(o)
     for p in parts: p.parent = root
     root.location = loc; root.rotation_euler[2] = math.radians(turn)
-    root['liquid'] = parts[1].name
-    return root
+    return root, parts[2]
+def sprayer(root):
+    """Under the cap: collar, stem and push button. Its look is a guess until there is a photo without the cap."""
+    black, gold = solid('pump', '#0c0c0c', .28), solid('collar', '#c79a4b', .22, 1)
+    ps = [mesh('collar', *loft([ring(z, r, r, 2) for z, r in ((5.0, .3), (5.0, .62), (5.02, .655), (5.30, .655), (5.33, .63), (5.33, .2))]), gold),
+          mesh('stem', *loft([ring(z, r, r, 2) for z, r in ((5.3, .1), (5.3, .2), (5.5, .2), (5.5, .1))]), gold),
+          mesh('button', *loft([ring(z, r, r, 2) for z, r in ((5.48, .1), (5.48, .36), (5.50, .38), (6.02, .38), (6.07, .35), (6.08, .30), (6.05, .1))]), black),
+          mesh('nozzle', *loft([[(x, y, z + 5.84) for x, z, y in ring(q, r, r, 2)] for q, r in ((-.40, .01), (-.40, .05), (-.395, .085), (-.30, .09), (-.30, .01))]), gold)]
+    for p in ps: p.location = root.location
+    ps[3].rotation_euler[2] = math.radians(80)
 
 def area(loc, target, size, power, color=(1, 1, 1), spread=180, cam=False):
     l = bpy.data.lights.new('a', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = size; l.energy = power; l.color = color[:3]; l.spread = math.radians(spread)
@@ -177,30 +186,12 @@ def world(ground, studio=(.02, .02, .02, 1), side=None):
     L(tc.outputs['Generated'], sep.inputs[0]); L(sep.outputs['Y'], mr.inputs['Value']); L(mr.outputs[0], mc.inputs[0]); L(mc.outputs[2], b.inputs[0])
     L(lp.outputs['Is Transmission Ray'], mx.inputs[0]); L(a.outputs[0], mx.inputs[1]); L(b.outputs[0], mx.inputs[2]); L(mx.outputs[0], o.inputs[0])
 def render(path, w, h):
-    sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.filepath = path; bpy.ops.render.render(write_still=True); print('done', path, flush=True)
+    """Leaves <path>.npy: raw light, before any grading (tools/grade.py)."""
+    import numpy as np
+    sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.filepath = path + '.exr'; bpy.ops.render.render(write_still=True)
+    i = bpy.data.images.load(path + '.exr'); a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); bpy.data.images.remove(i); os.remove(path + '.exr')
+    np.save(path + '.npy', a.reshape(h, w, 4)[::-1, :, :3].astype(np.float16)); print('done', path, flush=True)
 
-def studio(k):
-    ground = lin(GROUND[k - 1])
-    world(ground, (.05, .05, .05, 1) if k < 4 else (.012, .012, .012, 1), lin('#4a4a48') if k < 4 else None)
-    area((-5, -3.5, 3.6), (0, 0, 3.4), (1.3, 8), 420); area((5.2, -2.2, 3.6), (0, 0, 3.4), (.7, 8), 260)
-    area((0, -3, 11), (0, 0, 5), (5, 3), 260, (1, .93, .82))
-    for x in (-3.4, 3.4):
-        l = area((x, 3.2, 2.6), (0, 0, 2.4), (.35, 4.4), 90, (1, .88, .66)); l.visible_diffuse = False
-    d = 26.0
-    cz, y = 2.95, 14.0; r = min(DISC[k - 1], 1.1) * 6.95 * (d + y) / d; n = 160   # capped: black past the disc draws the glass edges
-    o = mesh('disc', [(r * math.cos(2 * math.pi * i / n), y, cz + (cz - 3.47) * y / d + r * math.sin(2 * math.pi * i / n)) for i in range(n)], [tuple(range(n))], emit_mat('disc', lin(GOLD), 1.0), False)
-    o.visible_camera = o.visible_shadow = o.visible_diffuse = False
-    sc.render.film_transparent = True
-    camera((0, -d, 3.47), (0, 0, 3.47), fov=2 * math.atan(3.65 / d))
-
-if mode in ('test', 'still', 'spin'):
-    for k in ks:
-        for o in list(sc.collection.objects): bpy.data.objects.remove(o)
-        studio(k); b = bottle(k)
-        if mode == 'spin':
-            for i in range(13):
-                b.rotation_euler[2] = math.radians(-90 + 15 * i); render(f'{out}/{k}-{i}.png', 400, 960)
-        else: render(f'{out}/{k}.png', *((400, 960) if mode == 'test' else (800, 1920)))
 
 def clear():
     for o in list(sc.collection.objects): bpy.data.objects.remove(o)
@@ -213,26 +204,84 @@ def vial(k, loc):
     for q in ps: q.location = loc
 def floor(color, rough, metal=0, size=80):
     return mesh('floor', [(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)], [(0, 1, 2, 3)], solid('floor', color, rough, metal), False)
-def scene_common(ground='#000000'):
-    clear(); world(lin(ground), (0, 0, 0, 1)); sc.render.film_transparent = False
-def gong(x, y, z, r, strength=1.0):
-    n = 200; return mesh('gong', [(x + r * math.cos(2 * math.pi * i / n), y, z + r * math.sin(2 * math.pi * i / n)) for i in range(n)], [tuple(range(n))], emit_mat('gong', lin(GOLD), strength), False)
-def lights(p=.55):
-    area((-6, -4, 5), (0, 0, 3), (1.4, 9), 700 * p); area((6.5, -3, 4), (0, 0, 3), (.8, 8), 420 * p); area((0, -4, 12), (0, 0, 4), (6, 3), 420 * p, (1, .93, .82))
 
-if mode == 'scene':
-    if 'trio' in sys.argv[3]:                             # one bottle steps out of the line
-        scene_common(); floor('#050505', .16); gong(0, 9, 3.6, 5.2); lights()
-        bottle(5, (-3.1, 3.0, 0), turn=16); bottle(8, (0, -1.2, 0)); bottle(10, (3.1, 3.0, 0), turn=-16)
-        camera((0, -21, 4.3), (0, 0, 3.35), fov=.47); render(f'{out}/trio.png', 1080, 1200)
-    if 'vials' in sys.argv[3]:
-        scene_common(); floor('#050505', .16); gong(0, 2.4, 2.1, 2.95)
-        area((-5, -4, 4), (0, 0, 2), (1, 6), 260); area((5.5, -3, 3), (0, 0, 2), (.6, 6), 170); area((0, -3, 9), (0, 0, 2), (6, 2), 170, (1, .93, .82))
-        for i, k in enumerate((1, 3, 6, 8, 10)): vial(k, ((i - 2) * 1.02, 0, 0))
-        camera((0, -15, 1.95), (0, 0, 1.75), fov=.36); render(f'{out}/vials.png', 1200, 1000)
-    if 'macro' in sys.argv[3]:                            # the label from up close
-        scene_common(); gong(1.2, 9, 3.2, 5.6); lights(.8); bottle(8, turn=-24)
-        camera((-1.1, -11, 3.7), (.05, 0, 2.62), fov=.36, dof=10.3, fstop=1.6); render(f'{out}/macro.png', 1080, 1200)
-    if 'og' in sys.argv[3]:                               # link preview: bottle on the right, space for lettering on the left
-        scene_common(); floor('#050505', .16); gong(4.4, 9, 3.6, 5.0); lights()
-        bottle(8, (3.4, 0, 0)); camera((0, -21, 3.6), (0, 0, 3.4), fov=.36); render(f'{out}/og.png', 1200, 630)
+PAT = bpy.data.images.load(os.path.join(HERE, 'labels', 'girih.png'))
+def strap_mask(nt, tile, cx, cz):
+    """White on the straps of the star pattern. One star is centred on (cx, cz)."""
+    N_, L = nt.nodes.new, nt.links.new
+    g, mp, im = N_('ShaderNodeNewGeometry'), N_('ShaderNodeMapping'), N_('ShaderNodeTexImage')
+    sep, cmb = N_('ShaderNodeSeparateXYZ'), N_('ShaderNodeCombineXYZ')
+    im.image = PAT; im.image.colorspace_settings.name = 'Non-Color'
+    mp.inputs['Scale'].default_value = (1 / tile,) * 3; mp.inputs['Location'].default_value = (.5 - cx / tile, .5 - cz / tile, 0)
+    L(g.outputs['Position'], sep.inputs[0]); L(sep.outputs['X'], cmb.inputs['X']); L(sep.outputs['Z'], cmb.inputs['Y'])
+    L(cmb.outputs[0], mp.inputs[0]); L(mp.outputs[0], im.inputs[0]); return im.outputs['Color'], g.outputs['Position']
+def screen(y=5.0, tile=6.4, cx=0, cz=4.35, size=40):
+    """The carved screen: dark metal straps, open between them."""
+    m, nt, o = node_mat('screen'); N_, L = nt.nodes.new, nt.links.new; mask, _ = strap_mask(nt, tile, cx, cz)
+    p, t, mx = N_('ShaderNodeBsdfPrincipled'), N_('ShaderNodeBsdfTransparent'), N_('ShaderNodeMixShader')
+    p.inputs['Base Color'].default_value = lin('#191715'); p.inputs['Roughness'].default_value = .38; p.inputs['Metallic'].default_value = .8
+    b = N_('ShaderNodeBump'); b.inputs['Strength'].default_value = .5; b.inputs['Distance'].default_value = .05; L(mask, b.inputs['Height']); L(b.outputs[0], p.inputs['Normal'])
+    L(mask, mx.inputs[0]); L(t.outputs[0], mx.inputs[1]); L(p.outputs[0], mx.inputs[2]); L(mx.outputs[0], o.inputs['Surface'])
+    return mesh('screen', [(-size, y, -1), (size, y, -1), (size, y, size), (-size, y, size)], [(0, 1, 2, 3)], m, False)
+def glow(level, y=8.0, cx=0, cz=4.35, size=40):
+    """The light behind the screen: a soft pool that widens and brightens with the level (0 to 1)."""
+    m, nt, o = node_mat('glow'); N_, L = nt.nodes.new, nt.links.new
+    g, d, r, e = N_('ShaderNodeNewGeometry'), N_('ShaderNodeVectorMath'), N_('ShaderNodeValToRGB'), N_('ShaderNodeEmission')
+    d.operation = 'DISTANCE'; d.inputs[1].default_value = (cx, y, cz); L(g.outputs['Position'], d.inputs[0])
+    mr = N_('ShaderNodeMapRange'); mr.inputs['From Max'].default_value = mixv(2.6, 7.2, level); L(d.outputs['Value'], mr.inputs['Value'])
+    q = r.color_ramp; q.interpolation = 'B_SPLINE'; q.elements[0].color = lin('#ffdca6'); q.elements[1].color = (0, 0, 0, 1)
+    for at, c in ((.16, '#e8b768'), (.36, '#8a5f27'), (.62, '#241808')): x = q.elements.new(at); x.color = lin(c)
+    L(mr.outputs[0], r.inputs[0]); L(r.outputs[0], e.inputs[0]); e.inputs[1].default_value = mixv(.5, 4.2, level ** 1.2); L(e.outputs[0], o.inputs['Surface'])
+    return mesh('glow', [(-size, y, -1), (size, y, -1), (size, y, size), (-size, y, size)], [(0, 1, 2, 3)], m, False)
+def room(level, rough=.2, cz=4.35):
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.0015, .0015, .0016, 1)
+    floor('#0a0a0a', rough); screen(cz=cz); glow(level, cz=cz)
+    s = bpy.data.lights.new('sun', 'SPOT'); s.energy = 26000 * level ** 1.3 + 300; s.color = (1, .78, .48); s.spot_size = math.radians(70); s.spot_blend = .8; s.shadow_soft_size = .12   # throws the pattern on the floor
+    from mathutils import Vector
+    o = bpy.data.objects.new('sun', s); sc.collection.objects.link(o); o.location = (0, 17, 13); o.rotation_euler = (Vector((0, -2, 0)) - Vector(o.location)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False
+def key(p=1.0, mirror=True):
+    lamps(p)
+    if not mirror:                                        # wide pictures would show the lamps mirrored in the floor
+        c = bpy.data.collections.new('nofloor'); c.objects.link(next(o for o in sc.collection.objects if o.name.startswith('floor'))); c.collection_objects[0].light_linking.link_state = 'EXCLUDE'
+        for o in list(sc.collection.objects):
+            if o.type == 'LIGHT' and o.name.startswith('a'): o.light_linking.receiver_collection = c
+def lamps(p):
+    """White light: two tall edges for the glass, a soft front for the label, a little on the cap."""
+    area((-5.2, .8, 4), (0, 0, 3.2), (.7, 8), 330 * p); area((5.2, .8, 4), (0, 0, 3.2), (.7, 8), 330 * p)
+    area((-4.5, -8, 6.5), (0, 0, 2.8), (2.4, 4), 420 * p, (1, .98, .95)); area((1.5, -2, 12), (0, 0, 6), (3, 2), 150 * p, (1, .94, .85))
+
+def smooth(a, b, t): t = min(1, max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t)
+FRAMES = 36
+if mode == 'scene':                                       # the ten hero pictures; `wide` for large screens
+    portrait = 'wide' not in sys.argv
+    for k in ks:
+        clear(); lv = (k - 1) / 9; room(lv); key(.75 + .25 * lv, portrait); bottle(k)
+        if portrait: camera((0, -21, 2.7), (0, 0, 3.55), fov=.52, dof=20.6, fstop=.9)
+        else: camera((0, -21, 2.4), (0, 0, 2.35), fov=.54, dof=20.6, fstop=.9)
+        render(f"{out}/{'s' if portrait else 'w'}{k}", *((1080, 1350) if portrait else (1920, 1080)))
+if mode == 'close':                                       # the label from the side, very near
+    for k in ks:
+        clear(); lv = (k - 1) / 9; room(lv); key(1.15); bottle(k, turn=-26)
+        camera((-1.2, -11, 3.5), (.12, 0, 2.95), fov=.40, dof=10.35, fstop=1.4); render(f'{out}/c{k}', 1080, 1350)
+if mode == 'open':                                        # scroll sequence: turns to the front, the light comes up, the cap lifts
+    pick = [int(x) for x in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(FRAMES)
+    for i in pick:
+        t = i / (FRAMES - 1); clear(); lv = mixv(.02, .78, smooth(.05, .7, t)); room(lv); key(.55 + .45 * smooth(0, .5, t))
+        b, cap = bottle(8, turn=mixv(-62, 10, smooth(0, .62, t))); sprayer(b)
+        up = smooth(.42, .86, t); cap.location = (-.25 * up, 0, 2.15 * up); cap.rotation_euler = (math.radians(-10 * up), math.radians(-15 * up), 0)
+        camera((0, -21, mixv(2.2, 3.0, t)), (0, 0, mixv(3.3, 4.35, smooth(.35, .9, t))), fov=mixv(.44, .54, smooth(.35, .9, t)), dof=20.6, fstop=.9); render(f'{out}/o{i}', 720, 900)
+if mode == 'sets':
+    what = sys.argv[3]
+    if 'trio' in what:
+        clear(); room(.8); key(1.0); bottle(5, (-2.75, 2.0, 0), turn=14); bottle(8, (0, -1.0, 0)); bottle(10, (2.75, 2.0, 0), turn=-14)
+        camera((0, -21, 2.9), (0, 0, 3.4), fov=.52, dof=20, fstop=1.1); render(f'{out}/trio', 1080, 1350)
+    if 'vials' in what:
+        clear(); room(.7, cz=1.9); key(.5)
+        for i, k in enumerate((1, 3, 5, 8, 10)): vial(k, ((i - 2) * 1.02, 0, 0))
+        camera((0, -15, 1.7), (0, 0, 2.15), fov=.44, dof=14.8, fstop=.9); render(f'{out}/vials', 1080, 1350)
+    if 'wdoor' in what:                                   # the same for large screens
+        clear(); room(1.0); key(.2, False); camera((0, -21, 2.4), (0, 0, 2.6), fov=.54, dof=25, fstop=2); render(f'{out}/wdoor', 1920, 1080)
+    if 'door' in what.split(','):                                    # the screen alone
+        clear(); room(1.0); key(.2); camera((0, -21, 2.7), (0, 0, 3.9), fov=.52, dof=25, fstop=2); render(f'{out}/door', 1080, 1350)
+    if 'og' in what:
+        clear(); room(.8); key(1.0, False); bottle(8, (0, 0, 0)); c = camera((0, -21, 2.6), (0, 0, 3.4), fov=.42, dof=20.6, fstop=.9); c.data.shift_x = -.27; render(f'{out}/og', 1200, 630)

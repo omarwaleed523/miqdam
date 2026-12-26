@@ -20,7 +20,7 @@ export default function Track() {
       <label>{t("Mobile", "الموبايل")}<input name="phone" required dir="ltr" type="tel" autoComplete="tel" /></label>
       <button className="btn wide">{t("Check", "عرض")}</button>
       {o && (o.missing ? <p className="error" role="alert">{t("No order matches. Check the number, and use the mobile you ordered with.", "مفيش طلب بالبيانات دي. راجع الرقم، واستخدم نفس الموبايل اللي طلبت بيه.")}</p>
-        : <p role="status"><strong>{STATUS[o.status][i]}</strong> · {STATUS[o.payment_status][i]} · <Price v={o.total} /></p>)}
+        : <p role="status"><strong>{STATUS[o.status][i]}</strong>. {STATUS[o.payment_status][i]}. <Price v={o.total} /></p>)}
     </form>
   );
 }

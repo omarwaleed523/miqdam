@@ -14,7 +14,7 @@ test("sales leave out cancelled, failed and unfinished orders; days follow Cairo
   assert.deepEqual([s.sales, s.orders, s.average, s.collected, s.cancelled], [400, 2, 200, 300, 1]);
   assert.equal(s.daily.length, 7);
   assert.deepEqual(s.daily[6], { day: "2026-12-25", sales: 400, orders: 2 });
-  assert.deepEqual(s.products, [["Miqdam · 10ml", 4]]);
+  assert.deepEqual(s.products, [["Miqdam, 10ml", 4]]);
 });
 test("no orders gives zeros", () => assert.equal(summarize([], 30).average, 0));
 test("csv disarms formulas and escapes quotes", () => {

@@ -33,7 +33,8 @@ export function quote(items: Item[], zone: Zone) {
 }
 
 export function describe(i: Item, lang: "en" | "ar" = "en") {
-  if (i.kind === "bottle") return `${bySlug(i.slug)?.name[lang] ?? i.slug} · ${lang === "ar" ? `${parseInt(i.size)} مل` : i.size}`;
-  const names = i.slugs.map((s) => bySlug(s)?.name[lang] ?? s).join(", ");
+  const and = lang === "ar" ? "، " : ", ";
+  if (i.kind === "bottle") return `${bySlug(i.slug)?.name[lang] ?? i.slug}${and}${lang === "ar" ? `${parseInt(i.size)} مل` : i.size}`;
+  const names = i.slugs.map((s) => bySlug(s)?.name[lang] ?? s).join(and);
   return `${lang === "ar" ? "مجموعة العينات" : "Tester set"} (${names})`;
 }
